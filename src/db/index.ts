@@ -27,7 +27,10 @@ export function getDb(): AppDatabase {
         `DATABASE_URL "${url}" is not a valid libsql URL. Use "file:local.db" locally or a libsql:// Turso URL in production.`,
       );
     }
-    const client = createClient({ url });
+    const client = createClient({
+      url,
+      authToken: process.env.DATABASE_AUTH_TOKEN?.trim() || undefined,
+    });
     cached = { client, db: drizzle(client, { schema }) };
   }
   return cached.db;
