@@ -1,0 +1,44 @@
+name: Deploy
+
+# Deploys to Vercel production ONLY when the VERCEL_TOKEN secret is
+# present on this repository. Otherwise the workflow exits green with an
+# honest skip message — no fake success, no cryptic failure.
+#
+# Setup (repo owner): create a Vercel token and add it as the
+# `VERCEL_TOKEN` repository secret (Settings > Secrets and variables >
+# Actions). The Vercel project's environment variables (DATABASE_URL,
+# APP_ENCRYPTION_KEY, CRON_SECRET, OPENAI_API_KEY, BLOB_READ_WRITE_TOKEN)
+# are managed in the Vercel dashboard, never in git.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guard — check for VERCEL_TOKEN secret
+        id: guard
+        env:
+          HAS_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
+        run: echo "has_token=$HAS_VERCEL_TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to Vercel (production)
+        if: steps.guard.outputs.has_token == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Skipped honestly — VERCEL_TOKEN not configured
+        if: steps.guard.outputs.has_token != 'true'
+        run: |
+          echo "VERCEL_TOKEN secret is not set on this repository — skipping deploy (expected until you configure it)."
+          echo "To enable: add VERCEL_TOKEN under Settings > Secrets and variables > Actions,"
+          echo "then re-run this workflow or push to main."

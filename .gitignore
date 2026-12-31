@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# next.js build output
+.next/
+out/
+
+# environment — never commit real secret values
+.env
+.env.*
+!.env.example
+
+# local blob storage (dev-mode memory fallback)
+.data/
+
+# local sqlite databases (file: DATABASE_URL)
+*.db
+*.db*
+
+# vercel
+.vercel
+
+# misc
+.DS_Store
+*.tsbuildinfo
