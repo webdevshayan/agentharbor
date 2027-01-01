@@ -6,6 +6,7 @@ import { getOrCreateDefaultWorkspace, listAgentsWithState, resolveWorkspace } fr
 import { sanitizeSystemPrompt, validateAgentInput, validateApiKeyFormat, validateTaskPayload, type ProviderId } from "@/lib/validate";
 import { storeAgentApiKey } from "@/lib/agent-secrets";
 import { getRole, type RoleDef } from "@/lib/roles";
+import { adminAuthFailure } from "@/lib/admin-auth";
 import { isEnvLLMConfigured } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,8 @@ function json(body: unknown, status: number): Response {
 }
 
 export async function GET(request: Request): Promise<Response> {
+  const denied = adminAuthFailure(request);
+  if (denied) return denied;
   try {
     const url = new URL(request.url);
     const workspaceParam = url.searchParams.get("workspace");
@@ -58,6 +61,8 @@ async function seedSkillPack(agentId: string, role: RoleDef): Promise<number> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const denied = adminAuthFailure(request);
+  if (denied) return denied;
   let body: unknown;
   try {
     body = await request.json();
