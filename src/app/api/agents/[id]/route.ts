@@ -1,3 +1,4 @@
+import { adminAuthFailure } from "@/lib/admin-auth";
 import { getAgentDetail } from "@/lib/queries";
 import { listMemoryKeys } from "@/lib/memory";
 
@@ -13,6 +14,8 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
+  const denied = adminAuthFailure(request as Request);
+  if (denied) return denied;
   const { id } = await context.params;
   try {
     const detail = await getAgentDetail(id);

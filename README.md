@@ -39,6 +39,7 @@ Click the Deploy button above, or `vercel`. Point `DATABASE_URL` at a [Turso](ht
 | `DATABASE_URL` | yes | LibSQL/Turso URL. `file:local.db` locally, `libsql://<db>.turso.io` in prod. |
 | `APP_ENCRYPTION_KEY` | yes (for stored agent keys) | 32-byte base64 AES-256-GCM key. `npm run keys:generate` prints one. Without it, storing per-agent keys is refused with a clear 503 — nothing is faked. |
 | `CRON_SECRET` | yes (for the cron loop) | Bearer secret for `/api/cron/heartbeat`. Unset → endpoint returns 503 (loop disabled, honestly). |
+| `ADMIN_SECRET` | yes (for the API) | Bearer secret for `/api/agents/*` (list, inspect, create, run). Unset → those endpoints return 503 (fail closed). |
 | `LLM_PROVIDER` | no | `mock` (offline deterministic), `openai`, `openrouter`. Empty + a key = OpenAI-compatible default. |
 | `OPENAI_API_KEY` | no | OpenAI-compatible API key. Also the fallback for agents without a stored key. |
 | `OPENAI_BASE_URL` | no | Override the chat-completions base URL (default `https://api.openai.com/v1`). |

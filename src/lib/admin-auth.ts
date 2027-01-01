@@ -16,7 +16,7 @@ export function adminAuthFailure(request: Request): Response | null {
         error: "API auth is not configured: ADMIN_SECRET is unset.",
         hint: "Set ADMIN_SECRET (e.g. `openssl rand -hex 32`) and send it as 'Authorization: Bearer <ADMIN_SECRET>'.",
       },
-      503,
+      { status: 503 },
     );
   }
   const auth = request.headers.get("authorization") ?? "";
@@ -25,7 +25,7 @@ export function adminAuthFailure(request: Request): Response | null {
   const b = Buffer.from(secret);
   const ok = a.length === b.length && timingSafeEqual(a, b);
   if (!ok) {
-    return Response.json({ error: "Unauthorized: missing or invalid bearer token." }, 401);
+    return Response.json({ error: "Unauthorized: missing or invalid bearer token." }, { status: 401 });
   }
   return null;
 }
