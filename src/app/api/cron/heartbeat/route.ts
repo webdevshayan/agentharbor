@@ -1,6 +1,7 @@
 import { dueAgents } from "@/lib/scheduler";
 import { resolveAgentLLM, runHeartbeat, type HeartbeatOutcome } from "@/lib/heartbeat";
 import { isEnvLLMConfigured, notConfiguredMessage, type LLMNotConfiguredError } from "@/lib/llm";
+import { logInternalError } from "@/lib/error-log";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -96,9 +97,8 @@ async function handler(request: Request): Promise<Response> {
 
     return json({ ran, due: due.length, results, ran_at: new Date().toISOString() }, 200);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.error(`[heartbeat] loop failed: ${message}`);
-    return json({ error: `Heartbeat loop failed: ${message}` }, 500);
+    const errorId = logInternalError("GET|POST /api/cron/heartbeat", err);
+    return json({ error: "Heartbeat loop failed.", error_id: errorId }, 500);
   }
 }
 

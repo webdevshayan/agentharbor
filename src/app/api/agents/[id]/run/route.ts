@@ -1,6 +1,7 @@
 import { getAgentById, runHeartbeat } from "@/lib/heartbeat";
 import { adminAuthFailure } from "@/lib/admin-auth";
 import { checkRateLimit } from "@/lib/ratelimit";
+import { logInternalError } from "@/lib/error-log";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -54,7 +55,7 @@ export async function POST(
     if (name === "LLMNotConfiguredError") {
       return Response.json({ ok: false, error: message }, { status: 503 });
     }
-    console.error(`[run-now] agent=${id} failed: ${message}`);
-    return Response.json({ ok: false, error: `Run failed: ${message}` }, { status: 500 });
+    const errorId = logInternalError(`POST /api/agents/${id}/run`, err);
+    return Response.json({ ok: false, error: "Run failed.", error_id: errorId }, { status: 500 });
   }
 }

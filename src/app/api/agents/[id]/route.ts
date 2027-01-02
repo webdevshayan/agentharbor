@@ -1,6 +1,7 @@
 import { adminAuthFailure } from "@/lib/admin-auth";
 import { getAgentDetail } from "@/lib/queries";
 import { listMemoryKeys } from "@/lib/memory";
+import { logInternalError } from "@/lib/error-log";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,7 +43,7 @@ export async function GET(
       memory_keys: memoryKeys.map((k) => ({ key: k.key, updatedAt: k.updatedAt })),
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return Response.json({ error: `Could not load agent: ${message}` }, { status: 500 });
+    const errorId = logInternalError("GET /api/agents/[id]", err);
+    return Response.json({ error: "Could not load agent.", error_id: errorId }, { status: 500 });
   }
 }

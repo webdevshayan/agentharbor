@@ -8,6 +8,8 @@ import { storeAgentApiKey } from "@/lib/agent-secrets";
 import { getRole, type RoleDef } from "@/lib/roles";
 import { adminAuthFailure } from "@/lib/admin-auth";
 import { isEnvLLMConfigured } from "@/lib/llm";
+import { logInternalError } from "@/lib/error-log";
+import { EncryptionKeyMissingError } from "@/lib/crypto";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -34,8 +36,8 @@ export async function GET(request: Request): Promise<Response> {
     const rows = await listAgentsWithState(workspace?.id);
     return json({ workspace: { id: workspace?.id, name: workspace?.name }, agents: rows }, 200);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return json({ error: `Could not list agents: ${message}` }, 500);
+    const errorId = logInternalError("GET /api/agents", err);
+    return json({ error: "Could not list agents.", error_id: errorId }, 500);
   }
 }
 
@@ -127,15 +129,12 @@ export async function POST(request: Request): Promise<Response> {
         await storeAgentApiKey(agentId, input.api_key.trim());
       } catch (err) {
         await getDb().delete(agents).where(eq(agents.id, agentId));
-        return json(
-          {
-            error:
-              err instanceof Error
-                ? `Could not store API key securely: ${err.message}`
-                : "Could not store API key securely.",
-          },
-          503,
-        );
+        if (err instanceof EncryptionKeyMissingError) {
+          // Honest setup error: fixed text, no internals leaked.
+          return json({ error: err.message }, 503);
+        }
+        const errorId = logInternalError("POST /api/agents", err);
+        return json({ error: "Could not store API key securely.", error_id: errorId }, 503);
       }
     } else if (provider !== "mock" && !isEnvLLMConfigured()) {
       warning =
@@ -163,7 +162,7 @@ export async function POST(request: Request): Promise<Response> {
       201,
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return json({ error: `Could not create agent: ${message}` }, 500);
+    const errorId = logInternalError("POST /api/agents", err);
+    return json({ error: "Could not create agent.", error_id: errorId }, 500);
   }
 }
